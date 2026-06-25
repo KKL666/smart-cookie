@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Cookie Manager</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <!-- ====== Header ====== -->
+  <div id="app-header">
+    <h1 id="app-title">&#x1f36a; Smart Cookie</h1>
+    <div id="header-actions">
+      <button id="btn-import" class="icon-btn" title="导入 Cookie 文件">&#x2b07;</button>
+      <button id="btn-export-all" class="icon-btn" title="导出全部为 JSON">&#x2b06;</button>
+      <button id="btn-toggle-select" class="icon-btn" title="多选模式">&#x2611;</button>
+      <button id="btn-settings" class="icon-btn" title="设置">&#x2699;</button>
+    </div>
+  </div>
+
+  <!-- ====== Search Bar ====== -->
+  <div id="search-bar">
+    <input type="text" id="search-input" placeholder="搜索集合名称或域名…" autofocus>
+    <button id="btn-clear-search" class="icon-btn hidden" title="清除搜索">&#x2715;</button>
+  </div>
+
+  <!-- ====== Tab Bar ====== -->
+  <div id="tab-bar">
+    <button id="tab-collections" class="tab active">&#x1f4e6; 我的集合</button>
+    <button id="tab-current-page" class="tab">&#x1f310; 当前页面</button>
+  </div>
+
+  <!-- ====== Main Content ====== -->
+
+  <!-- Collections Tab -->
+  <div id="panel-collections" class="panel">
+    <div id="collection-list"></div>
+    <div id="empty-collections" class="empty-state hidden">
+      <div class="empty-icon">&#x1f4e6;</div>
+      <p>还没有保存的 Cookie 集合</p>
+      <p class="empty-hint">切换到「当前页面」标签页来抓取 Cookie</p>
+    </div>
+  </div>
+
+  <!-- Current Page Tab -->
+  <div id="panel-current-page" class="panel hidden">
+    <div id="current-page-info">
+      <span id="current-page-domain">-</span>
+      <span id="current-page-count">0 个 Cookie</span>
+    </div>
+    <div id="current-page-actions">
+      <button id="btn-refresh-cookies" class="btn-secondary">&#x1f504; 刷新</button>
+      <button id="btn-save-current" class="btn-primary" disabled>&#x1f4be; 保存为集合</button>
+    </div>
+    <div id="current-cookie-list"></div>
+    <div id="empty-current" class="empty-state">
+      <div class="empty-icon">&#x1f310;</div>
+      <p>当前页面没有检测到 Cookie</p>
+      <p class="empty-hint">打开一个已登录的网站后点击刷新</p>
+    </div>
+  </div>
+
+  <!-- ====== Collection Detail View ====== -->
+  <div id="panel-detail" class="panel hidden">
+    <div id="detail-header">
+      <button id="btn-back" class="icon-btn">&#x2190;</button>
+      <div id="detail-info">
+        <h2 id="detail-name">-</h2>
+        <button id="btn-rename" class="icon-btn btn-rename" title="修改名称">&#x270E;</button>
+        <span id="detail-meta">-</span>
+      </div>
+    </div>
+    <div id="detail-actions">
+      <button id="btn-inject-all" class="btn-primary">&#x1f680; 注入全部</button>
+      <button id="btn-jump-inject" class="btn-primary" style="background:#0d9e6c;">&#x1f517; 一键跳转并登录</button>
+      <button id="btn-export-collection" class="btn-secondary">&#x2b07; 导出</button>
+      <button id="btn-delete-collection" class="btn-danger">&#x1f5d1; 删除</button>
+    </div>
+    <div id="detail-cookie-list"></div>
+  </div>
+
+  <!-- ====== Modal Overlay ====== -->
+  <div id="modal-overlay" class="hidden">
+    <div id="modal-box">
+      <h3 id="modal-title">保存 Cookie 集合</h3>
+      <div id="modal-body">
+        <label for="modal-collection-name">集合名称</label>
+        <input type="text" id="modal-collection-name" placeholder="如：知乎-主账号-202310" maxlength="100">
+        <div id="modal-info-row">
+          <span id="modal-domain"></span>
+          <span id="modal-count"></span>
+        </div>
+      </div>
+      <div id="modal-footer">
+        <button id="btn-modal-cancel" class="btn-secondary">取消</button>
+        <button id="btn-modal-save" class="btn-primary">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== Inject Progress Modal ====== -->
+  <div id="progress-overlay" class="hidden">
+    <div id="progress-box">
+      <h3>&#x1f680; 正在注入 Cookie…</h3>
+      <div id="progress-bar-track">
+        <div id="progress-bar-fill"></div>
+      </div>
+      <p id="progress-text">0 / 0</p>
+    </div>
+  </div>
+
+  <!-- ====== Settings Panel ====== -->
+  <div id="panel-settings" class="panel hidden">
+    <div id="settings-header">
+      <button id="btn-settings-back" class="icon-btn">&#x2190;</button>
+      <h2>&#x2699; 设置</h2>
+    </div>
+    <div id="settings-content"></div>
+  </div>
+
+  <!-- ====== Batch Actions Bar ====== -->
+  <div id="batch-actions-bar" class="hidden">
+    <div class="batch-bar-top">
+      <label class="batch-select-all-label">
+        <input type="checkbox" id="batch-select-all-cb">
+        <span>全选</span>
+      </label>
+      <span id="batch-selected-count">已选 0 项</span>
+      <button id="btn-batch-cancel" class="icon-btn" title="取消选择">&#x2715;</button>
+    </div>
+    <div class="batch-bar-bottom">
+      <button id="btn-batch-export-json" class="btn-sm btn-primary" disabled>&#x2b06; JSON</button>
+      <button id="btn-batch-export-netscape" class="btn-sm btn-secondary" disabled>&#x2b06; TXT</button>
+      <button id="btn-batch-delete" class="btn-sm btn-danger" disabled>&#x1f5d1; 删除</button>
+    </div>
+  </div>
+
+  <!-- ====== Toast Notification ====== -->
+  <div id="toast" class="hidden"></div>
+
+  <!-- ====== Hidden File Input for Import ====== -->
+  <input type="file" id="file-input" accept=".json,.txt" hidden>
+
+  <!-- Scripts loaded in dependency order -->
+  <script src="ui-utils.js"></script>
+  <script src="panel-settings.js"></script>
+  <script src="panel-collections.js"></script>
+  <script src="panel-detail.js"></script>
+  <script src="panel-current.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
